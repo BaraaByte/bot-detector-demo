@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bot Detector Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #2d3748;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        .canvas-area {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .canvas-area h3 {
+            margin-bottom: 15px;
+            color: #2d3748;
+        }
+        
+        #mouseCanvas {
+            background: white;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            cursor: crosshair;
+            width: 100%;
+            height: auto;
+            background-image: 
+                linear-gradient(#e2e8f0 1px, transparent 1px),
+                linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .info-panel {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .status-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .status {
+            font-size: 1.5em;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .status.human {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .status.bot {
+            background: #f56565;
+            color: white;
+        }
+        
+        .status.unknown {
+            background: #ed8936;
+            color: white;
+        }
+        
+        .score-bar {
+            background: #e2e8f0;
+            border-radius: 10px;
+            height: 30px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .score-fill {
+            background: linear-gradient(90deg, #48bb78, #f56565);
+            height: 100%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-label {
+            font-size: 0.85em;
+            color: #718096;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        button {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 10px;
+            width: 100%;
+        }
+        
+        button:hover {
+            background: #3182ce;
+        }
+        
+        .log {
+            background: #2d3748;
+            color: #a0aec0;
+            border-radius: 8px;
+            padding: 15px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            margin-top: 20px;
+        }
+        
+        .log-entry {
+            margin: 5px 0;
+            border-left: 3px solid;
+            padding-left: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Bot Detection Demo</h1>
+            <p>Move your mouse naturally in the box below. The system will analyze your behavior.</p>
+        </div>
+        
+        <div class="content">
+            <div class="canvas-area">
+                <h3>🎯 Move Your Mouse Here</h3>
+                <canvas id="mouseCanvas" width="500" height="400"></canvas>
+                <p style="margin-top: 10px; font-size: 0.85em; color: #718096;">
+                    💡 Try: Move naturally vs. draw perfect straight lines
+                </p>
+            </div>
+            
+            <div class="info-panel">
+                <div class="status-card">
+                    <h3>📊 Detection Status</h3>
+                    <div id="status" class="status unknown">Analyzing...</div>
+                    
+                    <div class="score-bar">
+                        <div id="scoreFill" class="score-fill" style="width: 0%">0%</div>
+                    </div>
+                    
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-label">Bot Score</div>
+                            <div id="botScore" class="stat-value">0%</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Confidence</div>
+                            <div id="confidence" class="stat-value">0%</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Data Pts</div>
+                            <div id="dataPoints" class="stat-value">0</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-label">Session</div>
+                            <div id="sessionId" class="stat-value" style="font-size: 0.8em;">-</div>
+                        </div>
+                    </div>
+                    
+                    <div id="reason" style="margin: 10px 0; color: #718096; font-size: 0.9em;"></div>
+                    
+                    <button onclick="resetSession()">🔄 Reset Session</button>
+                </div>
+                
+                <div class="log">
+                    <strong>📝 Activity Log</strong>
+                    <div id="log"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate unique session ID
+        const sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+        document.getElementById('sessionId').textContent = sessionId.substr(0, 10);
+        
+        let events = [];
+        let lastLogTime = Date.now();
+        let lastX = 0, lastY = 0;
+        
+        // Canvas setup
+        const canvas = document.getElementById('mouseCanvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        
+        // Clear canvas
+        function clearCanvas() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i < canvas.width; i += 20) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+        }
+        
+        clearCanvas();
+        
+        // Draw mouse trail
+        function drawMouseTrail(x, y) {
+            ctx.fillStyle = '#4299e1';
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (lastX && lastY) {
+                ctx.strokeStyle = '#4299e1';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(x, y);
+                ctx.stroke();
+            }
+            
+            lastX = x;
+            lastY = y;
+        }
+        
+        // Add log entry
+        function addLog(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            const time = new Date().toLocaleTimeString();
+            
+            let color = '#a0aec0';
+            if (type === 'bot') color = '#f56565';
+            if (type === 'human') color = '#48bb78';
+            if (type === 'warning') color = '#ed8936';
+            
+            entry.style.borderLeftColor = color;
+            entry.innerHTML = `<span style="color: ${color}">[${time}]</span> ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+            
+            // Keep last 50 logs
+            while (logDiv.children.length > 50) {
+                logDiv.removeChild(logDiv.children[0]);
+            }
+        }
+        
+        // Track events
+        function trackEvent(type, x, y) {
+            events.push({
+                type: type,
+                x: x || 0,
+                y: y || 0,
+                timestamp: Date.now()
+            });
+            
+            // Send to server every 10 events
+            if (events.length >= 10) {
+                sendToServer();
+            }
+        }
+        
+        // Send to Python backend
+        async function sendToServer() {
+            if (events.length === 0) return;
+            
+            const eventsToSend = [...events];
+            events = [];
+            
+            try {
+                const response = await fetch('http://localhost:5000/track', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        events: eventsToSend
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.is_bot !== undefined) {
+                    updateUI(result);
+                } else if (result.status === 'collecting') {
+                    addLog(`📊 Collecting data... (${eventsToSend.length} events sent)`, 'info');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                addLog('❌ Cannot connect to server. Is Python running?', 'warning');
+            }
+        }
+        
+        // Update UI with detection results
+        function updateUI(result) {
+            const statusDiv = document.getElementById('status');
+            const scoreFill = document.getElementById('scoreFill');
+            const botScoreSpan = document.getElementById('botScore');
+            const confidenceSpan = document.getElementById('confidence');
+            const dataPointsSpan = document.getElementById('dataPoints');
+            const reasonDiv = document.getElementById('reason');
+            
+            const score = result.score || 0;
+            botScoreSpan.textContent = Math.round(score) + '%';
+            scoreFill.style.width = score + '%';
+            scoreFill.textContent = Math.round(score) + '%';
+            
+            confidenceSpan.textContent = Math.round((result.confidence || 0) * 100) + '%';
+            dataPointsSpan.textContent = result.data_points || 0;
+            reasonDiv.innerHTML = result.reason || 'Analyzing...';
+            
+            if (result.is_bot) {
+                statusDiv.className = 'status bot';
+                statusDiv.innerHTML = '🤖 BOT DETECTED';
+                addLog(`⚠️ Bot detected! Score: ${Math.round(score)}% - ${result.reason}`, 'bot');
+            } else if (score > 30) {
+                statusDiv.className = 'status unknown';
+                statusDiv.innerHTML = '⚠️ SUSPICIOUS';
+                addLog(`⚡ Suspicious behavior (Score: ${Math.round(score)}%)`, 'warning');
+            } else {
+                statusDiv.className = 'status human';
+                statusDiv.innerHTML = '✅ HUMAN CONFIRMED';
+                if (score > 0) {
+                    addLog(`✓ Human-like behavior detected (Score: ${Math.round(score)}%)`, 'human');
+                }
+            }
+        }
+        
+        // Reset session
+        async function resetSession() {
+            events = [];
+            clearCanvas();
+            lastX = 0;
+            lastY = 0;
+            
+            try {
+                await fetch(`http://localhost:5000/reset/${sessionId}`, {
+                    method: 'POST'
+                });
+                addLog('🔄 Session reset. Start moving your mouse again!', 'info');
+                document.getElementById('status').className = 'status unknown';
+                document.getElementById('status').innerHTML = 'Analyzing...';
+                document.getElementById('botScore').textContent = '0%';
+                document.getElementById('scoreFill').style.width = '0%';
+                document.getElementById('confidence').textContent = '0%';
+                document.getElementById('dataPoints').textContent = '0';
+            } catch (error) {
+                addLog('❌ Reset failed', 'warning');
+            }
+        }
+        
+        // Mouse tracking on canvas
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+            
+            drawMouseTrail(x, y);
+            trackEvent('mousemove', x, y);
+        });
+        
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+            
+            // Flash effect on click
+            ctx.fillStyle = 'rgba(66, 153, 225, 0.3)';
+            ctx.fillRect(x-10, y-10, 20, 20);
+            setTimeout(() => clearCanvas(), 100);
+            
+            trackEvent('click', x, y);
+            addLog(`🖱️ Click detected at (${Math.round(x)}, ${Math.round(y)})`, 'info');
+        });
+        
+        // Send remaining events before page unload
+        window.addEventListener('beforeunload', () => {
+            if (events.length > 0) {
+                sendToServer();
+            }
+        });
+        
+        addLog(`✅ Connected to bot detector. Session: ${sessionId}`, 'info');
+        addLog('🎯 Move your mouse naturally in the blue box', 'info');
+        
+        // Periodic check
+        setInterval(() => {
+            if (events.length > 0) {
+                sendToServer();
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

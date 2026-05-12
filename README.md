@@ -103,7 +103,7 @@ This project is open source and available under the [MIT License](LICENSE).
 
 ## ⚠️ Disclaimer
 
-This is a demonstration project for educational purposes. Bot detection in production environments requires more sophisticated techniques and should consider ethical implications.
+This is a demonstration project for educational purposes. Bot detection in production environments requires more sophisticated techniques and should consider ethical implications. You can Wait until release the first version
 
 ## 🙋‍♂️ Support
 
@@ -114,5 +114,3 @@ If you have questions or issues:
 
 ---
 
-**Made with ❤️ for cybersecurity education**</content>
-<parameter name="filePath">/media/Programming/Projects/My-Own/Experiments/bot-detector-demo/README.md
